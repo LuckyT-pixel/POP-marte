@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Angry Molly 活人感测试</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#2e2760}
+.app{position:relative;width:100vw;height:100vh;overflow:hidden;background:#cfd8ff url("images/cover.png") center/cover no-repeat}
+.app:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(198,191,255,.18));pointer-events:none}
+.page{position:absolute;inset:0;display:none;z-index:2;padding:24px}
+.page.active{display:flex;flex-direction:column;animation:fadeIn .42s ease both}
+@keyframes fadeIn{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}
+.start{justify-content:flex-end;text-align:center;padding-bottom:42px}
+.start-panel{border-radius:30px;padding:22px 18px 20px;background:rgba(255,255,255,.68);border:2px solid rgba(126,100,190,.22);box-shadow:0 18px 50px rgba(89,80,170,.22);backdrop-filter:blur(10px)}
+.title{font-size:34px;font-weight:900;line-height:1.12;margin:0;color:#7155bd;text-shadow:0 3px 0 rgba(255,255,255,.65)}
+.subtitle{font-size:15px;line-height:1.7;margin:12px 0 18px;color:#5d5696}
+.btn{width:100%;height:55px;border:0;border-radius:999px;color:white;font-size:17px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#8060d8,#ff9cc8);box-shadow:0 12px 28px rgba(128,96,216,.34)}
+.btn:active{transform:scale(.97)}
+.quiz{background:rgba(237,239,255,.35);backdrop-filter:blur(2px)}
+.quiz-card{margin-top:auto;margin-bottom:18px;border-radius:30px;padding:20px 16px;background:rgba(255,255,255,.76);border:2px solid rgba(126,100,190,.22);box-shadow:0 16px 46px rgba(81,73,150,.22)}
+.topbar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.progress{flex:1;height:9px;background:rgba(126,100,190,.18);border-radius:999px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9cc8,#8060d8);border-radius:999px;transition:.35s}
+.count{font-size:13px;font-weight:800;color:#7155bd}
+.question{white-space:pre-line;font-size:22px;font-weight:900;line-height:1.35;margin:0 0 18px;color:#392c73}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.option{min-height:112px;border:0;border-radius:24px;padding:12px 9px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(245,238,255,.82));box-shadow:inset 0 0 0 2px rgba(126,100,190,.12),0 9px 18px rgba(89,80,170,.14);color:#392c73;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.18s}
+.option:active{transform:translateY(4px) scale(.96);box-shadow:inset 0 0 0 2px #ff9cc8}
+.icon{width:48px;height:48px;margin-bottom:8px;position:relative}
+.icon.heart{background:#ff8fb8;border-radius:50% 50% 45% 45%;transform:rotate(-45deg);box-shadow:0 0 16px rgba(255,143,184,.5)}
+.icon.heart:before,.icon.heart:after{content:"";position:absolute;width:48px;height:48px;border-radius:50%;background:#ff8fb8}
+.icon.heart:before{left:24px;top:0}.icon.heart:after{left:0;top:-24px}
+.icon.cloud{background:#dff3ff;border-radius:24px;box-shadow:18px 7px 0 #dff3ff,-13px 10px 0 #dff3ff,0 0 0 2px rgba(126,100,190,.12)}
+.icon.fire{border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#ff6464,#ffd166);transform:rotate(-45deg);box-shadow:0 0 18px rgba(255,100,100,.45)}
+.icon.star:before{content:"★";font-size:48px;color:#ffd166;text-shadow:0 0 12px rgba(255,209,102,.6);position:absolute;left:0;top:-7px}
+.option b{font-size:13px;color:#8060d8;margin-bottom:4px;z-index:1}
+.option span{font-size:14px;line-height:1.35;z-index:1}
+.result{padding:0;background:#000}
+.result-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.result-mask{position:absolute;inset:0;background:linear-gradient(180deg,transparent 58%,rgba(45,32,91,.62) 100%)}
+.result-actions{position:absolute;left:20px;right:20px;bottom:24px;display:flex;gap:12px;z-index:3}
+.result-actions .btn{height:50px;font-size:15px}
+.ghost{background:rgba(255,255,255,.78);color:#5d45aa;box-shadow:0 8px 20px rgba(45,32,91,.16)}
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(48,38,96,.84);color:white;border-radius:999px;padding:10px 16px;font-size:13px;z-index:5;display:none}
+.pop{animation:pop .36s ease}
+@keyframes pop{40%{transform:scale(.92) rotate(-1deg)}75%{transform:scale(1.03)}}
+@media(min-width:520px){.app{width:430px;margin:auto}.page{padding:26px}.result{padding:0}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <section class="page start active" id="start">
+    <div class="start-panel">
+      <h1 class="title">Angry Molly<br>活人感测试</h1>
+      <p class="subtitle">系统怀疑你已进入 NPC 模式，<br>请配合完成检测。</p>
+      <button class="btn" onclick="startQuiz()">开始检测</button>
+    </div>
+  </section>
+  <section class="page quiz" id="quiz">
+    <div class="quiz-card" id="quizCard">
+      <div class="topbar"><div class="progress"><i id="bar"></i></div><div class="count" id="count">1/6</div></div>
+      <div class="question" id="question"></div>
+      <div class="options" id="options"></div>
+    </div>
+  </section>
+  <section class="page result" id="result">
+    <img class="result-poster" id="resultPoster" src="" alt="测试结果" />
+    <div class="result-mask"></div>
+    <div class="toast" id="toast">可长按截图保存 / 分享</div>
+    <div class="result-actions">
+      <button class="btn ghost" onclick="restart()">重测一次</button>
+      <button class="btn" onclick="showToast()">保存分享</button>
+    </div>
+  </section>
+</div>
+<script>
+const questions=[
+{q:'微信里出现一句：“在吗？”\n你的第一反应是：',a:[['A','心率飙升',0],['B','假装没看见',1],['C','回一句“咋了”',2],['D','反手回一个“有事说事”',3]]},
+{q:'如果明天全世界停电停网一天：\n你会：',a:[['A','原地去世',0],['B','睡觉',1],['C','出门溜达',2],['D','兴奋得像刚越狱成功',3]]},
+{q:'当电梯里只有你和一个陌生人时\n你会：',a:[['A','盯着楼层数字研究人生',0],['B','假装刷手机',1],['C','偶尔看看镜子里的自己',2],['D','主动夸对方鞋子好看',3]]},
+{q:'如果甲方爸爸说：“这个方案再改改吧。”\n你觉得最可能的意思是：',a:[['A','我完了',0],['B','他到底要什么',1],['C','具体改哪里',2],['D','那你来做',3]]},
+{q:'看到落日时\n你会：',a:[['A','拍照发群',1],['B','说一句真好看',2],['C','停下来多看两眼',3],['D','突然觉得活着也不错',4]]},
+{q:'如果人生真的有“退出NPC模式”按钮：\n你会：',a:[['A','再等等',0],['B','看看别人怎么选',1],['C','试着按一下',3],['D','直接拍烂按钮然后冲出去',5]]}
+];
+const results=[
+{name:'荧火 Molly',img:'images/firefly-light.png'},
+{name:'紫火 Molly',img:'images/purple-fire.png'},
+{name:'蓝火 Molly',img:'images/blue-fire.png'},
+{name:'绿火 Molly',img:'images/green-fire.png'},
+{name:'爱火 Molly',img:'images/love-fire.png'},
+{name:'赤火 Molly',img:'images/red-fire.png'}
+];
+let index=0,score=0;
+const icons=['heart','cloud','star','fire'];
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function startQuiz(){index=0;score=0;show('quiz');renderQuestion()}
+function renderQuestion(){
+ const item=questions[index];
+ document.getElementById('bar').style.width=(index/questions.length*100)+'%';
+ document.getElementById('count').innerText=(index+1)+'/'+questions.length;
+ document.getElementById('question').innerText=item.q;
+ const box=document.getElementById('options');box.innerHTML='';
+ item.a.forEach((op,i)=>{const btn=document.createElement('button');btn.className='option';btn.innerHTML=`<div class="icon ${icons[i]}"></div><b>${op[0]}</b><span>${op[1]}</span>`;btn.onclick=()=>choose(op[2]);box.appendChild(btn)})
+}
+function choose(value){
+ score+=value;
+ const card=document.getElementById('quizCard');card.classList.remove('pop');void card.offsetWidth;card.classList.add('pop');
+ setTimeout(()=>{index++;if(index<questions.length){renderQuestion()}else{showResult()}},260)
+}
+function showResult(){
+ const level=Math.min(5,Math.floor(score/3));
+ document.getElementById('resultPoster').src=results[level].img;
+ show('result')
+}
+function restart(){startQuiz()}
+function showToast(){const t=document.getElementById('toast');t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
+</script>
+</body>
+</html>
